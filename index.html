@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ArchangelAI | Overdrive Edition</title>
+    <style>
+        :root {
+            --bg: #020205;
+            --accent: #8b5cf6;
+            --accent-dark: #4c1d95;
+            --glass: rgba(15, 15, 25, 0.6);
+            --glass-hover: rgba(30, 30, 50, 0.8);
+            --text: #f5f3ff;
+            --glow: 0 0 20px rgba(139, 92, 246, 0.4);
+            --glow-strong: 0 0 30px rgba(139, 92, 246, 0.8);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100dvh;
+            display: flex;
+            justify-content: center;
+            overflow: hidden;
+            perspective: 1000px;
+        }
+
+        /* ================= ANIMATED BACKGROUND (GPU OPTIMIZED) ================= */
+        .universe {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at 50% 50%, #1a0b2e 0%, #020205 100%);
+            will-change: transform;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.3;
+            will-change: transform, opacity;
+            animation: twinkle var(--d) infinite ease-in-out;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.1; transform: scale(0.8) translate3d(0,0,0); }
+            50% { opacity: 1; transform: scale(1.5) translate3d(0,0,0); box-shadow: 0 0 10px #fff; }
+        }
+
+        .orb {
+            position: absolute;
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, var(--accent-dark) 0%, transparent 70%);
+            filter: blur(80px);
+            opacity: 0.3;
+            will-change: transform;
+            animation: float 25s infinite alternate cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes float {
+            0% { transform: translate3d(-10%, -10%, 0) scale(1); }
+            50% { transform: translate3d(10%, 20%, 0) scale(1.2); }
+            100% { transform: translate3d(20%, -10%, 0) scale(0.9); }
+        }
+
+        /* ================= LAYOUT ================= */
+        .app {
+            width: 100%;
+            max-width: 800px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            animation: appEntry 1.2s cubic-bezier(0.16, 1, 0.3, 1), appBreathe 8s infinite alternate ease-in-out;
+            box-shadow: inset 0 0 20px rgba(139, 92, 246, 0.1);
+        }
+
+        @keyframes appEntry {
+            from { opacity: 0; transform: scale(0.9) translateY(40px) rotateX(10deg); }
+            to { opacity: 1; transform: scale(1) translateY(0) rotateX(0deg); }
+        }
+
+        @keyframes appBreathe {
+            from { box-shadow: inset 0 0 20px rgba(139, 92, 246, 0.1); }
+            to { box-shadow: inset 0 0 50px rgba(139, 92, 246, 0.2); }
+        }
+
+        .header {
+            padding: 20px;
+            text-align: center;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.7), transparent);
+            border-bottom: 1px solid rgba(139, 92, 246, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::after {
+            content: ''; position: absolute; bottom: 0; left: -100%; width: 50%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            animation: scanline 3s infinite linear;
+        }
+
+        @keyframes scanline { to { left: 200%; } }
+
+        .header h1 {
+            font-size: 1.8rem;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, #fff, var(--accent), #fff);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shine 3s linear infinite;
+            text-shadow: var(--glow);
+        }
+
+        @keyframes shine { to { background-position: 200% center; } }
+
+        /* ================= MESSAGES ================= */
+        .chat {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            scroll-behavior: smooth;
+        }
+
+        .chat::-webkit-scrollbar { width: 6px; }
+        .chat::-webkit-scrollbar-thumb { background: var(--accent-dark); border-radius: 10px; }
+
+        .msg {
+            max-width: 85%;
+            padding: 15px 20px;
+            border-radius: 20px;
+            font-size: 1rem;
+            line-height: 1.6;
+            position: relative;
+            will-change: transform, opacity;
+            animation: msgPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            border: 1px solid rgba(255,255,255,0.05);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .msg:hover {
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: var(--glow);
+        }
+
+        @keyframes msgPop {
+            from { opacity: 0; transform: translateY(30px) scale(0.8); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .msg-user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, var(--accent-dark), #1e1b4b);
+            border-bottom-right-radius: 4px;
+        }
+
+        .msg-ai {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-bottom-left-radius: 4px;
+        }
+
+        .msg img {
+            max-width: 100%;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            display: block;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+        }
+
+        .msg img:hover { transform: scale(1.03); box-shadow: var(--glow-strong); }
+
+        /* ================= INPUT AREA ================= */
+        .footer {
+            padding: 20px;
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+        }
+
+        .input-box {
+            background: var(--glass);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            padding: 8px 15px;
+            gap: 12px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        .input-box:focus-within {
+            border-color: var(--accent);
+            box-shadow: var(--glow-strong);
+            transform: translateY(-3px) scale(1.01);
+            background: var(--glass-hover);
+        }
+
+        textarea {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #fff;
+            padding: 12px 5px;
+            outline: none;
+            resize: none;
+            max-height: 150px;
+            font-size: 1rem;
+            transition: color 0.3s ease;
+        }
+
+        textarea::placeholder { color: rgba(255,255,255,0.4); transition: opacity 0.3s; }
+        textarea:focus::placeholder { opacity: 0; }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            color: var(--accent);
+            cursor: pointer;
+            width: 45px; height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center; justify-content: center;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .icon-btn::before {
+            content: ''; position: absolute; width: 100%; height: 100%;
+            background: rgba(139, 92, 246, 0.2);
+            border-radius: 50%; transform: scale(0); transition: transform 0.3s ease;
+        }
+
+        .icon-btn:hover::before { transform: scale(1); }
+        .icon-btn:hover { color: #fff; transform: translateY(-2px) rotate(5deg); box-shadow: var(--glow); }
+        .icon-btn:active { transform: scale(0.9) translateY(2px); }
+
+        .btn-mic.active { 
+            color: #ff4757; 
+            animation: micPulse 1.5s infinite cubic-bezier(0.66, 0, 0, 1); 
+        }
+        
+        @keyframes micPulse { 
+            0% { box-shadow: 0 0 0 0 rgba(255,71,87,0.6); transform: scale(1); } 
+            50% { transform: scale(1.1); }
+            100% { box-shadow: 0 0 0 15px rgba(255,71,87,0); transform: scale(1); } 
+        }
+
+        /* Превью */
+        #preview {
+            display: none;
+            padding: 15px 25px;
+            background: rgba(0,0,0,0.8);
+            border-top: 1px solid rgba(139, 92, 246, 0.2);
+            align-items: center;
+            gap: 15px;
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp { 
+            from { transform: translateY(100%); opacity: 0; } 
+            to { transform: translateY(0); opacity: 1; } 
+        }
+
+        .preview-thumb { 
+            width: 60px; height: 60px; 
+            border-radius: 10px; object-fit: cover; 
+            border: 2px solid var(--accent);
+            box-shadow: var(--glow);
+            transition: transform 0.3s ease;
+        }
+        .preview-thumb:hover { transform: scale(1.1) rotate(-3deg); }
+
+        .del-btn {
+            color: #ef4444; font-size: 0.8rem; font-weight: bold; cursor:pointer;
+            letter-spacing: 1px; transition: all 0.3s ease;
+        }
+        .del-btn:hover { color: #ff6b6b; text-shadow: 0 0 10px rgba(239, 68, 68, 0.5); transform: scale(1.05); }
+
+        /* Loader */
+        .typing { display: flex; gap: 5px; align-items: center; padding: 10px; }
+        .dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; animation: bounce 1.4s infinite ease-in-out both; }
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); box-shadow: var(--glow); } }
+
+    </style>
+</head>
+<body>
+
+    <div class="universe" id="universe">
+        <div class="orb"></div>
+        <div class="orb" style="right:0; bottom:0; animation-delay: -5s; background: radial-gradient(circle, #1e1b4b 0%, transparent 70%);"></div>
+    </div>
+
+    <div class="app">
+        <header class="header">
+            <h1>ARCHANGELAI</h1>
+        </header>
+
+        <main class="chat" id="chat">
+            <div class="msg msg-ai">
+                <b>Система ARCHANGEL v4.0 (Overdrive Max) запущена.</b> 🚀<br>
+                Оптимизация: 100%. Визуал: 200%. Аналитика: Готова. Жду вводных данных. 🧠
+            </div>
+        </main>
+
+        <div id="preview">
+            <img id="pImg" class="preview-thumb">
+            <span class="del-btn" onclick="clearImg()">[ УДАЛИТЬ ФОТО ]</span>
+        </div>
+
+        <footer class="footer">
+            <div class="input-box">
+                <input type="file" id="file" hidden accept="image/*">
+                <button class="icon-btn" onclick="document.getElementById('file').click()">
+                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"></path></svg>
+                </button>
+                
+                <textarea id="input" placeholder="Введите запрос или прикрепите фото..." rows="1"></textarea>
+                
+                <button class="icon-btn btn-mic" id="mic">
+                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 00 6 0V4a3 3 0 00-3-3z"></path><path d="M19 10v2a7 7 0 01-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+                </button>
+
+                <button class="icon-btn" onclick="send()" style="color: #fff;">
+                    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"></path></svg>
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const GROQ_KEY = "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";
+        const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+        
+        let activeImg = null;
+        let isRecording = false;
+        const chat = document.getElementById('chat');
+        const input = document.getElementById('input');
+
+        // Создание звезд (Оптимизировано, без перегрузки DOM)
+        function createStars() {
+            const uni = document.getElementById('universe');
+            const frag = document.createDocumentFragment();
+            for(let i=0; i<60; i++) {
+                const s = document.createElement('div');
+                s.className = 'star';
+                const size = Math.random() * 3 + 1 + 'px';
+                s.style.width = size; s.style.height = size;
+                s.style.left = Math.random() * 100 + '%';
+                s.style.top = Math.random() * 100 + '%';
+                s.style.setProperty('--d', Math.random() * 4 + 2 + 's');
+                frag.appendChild(s);
+            }
+            uni.appendChild(frag);
+        }
+        createStars();
+
+        // Голосовое управление (ИСПРАВЛЕНО)
+        try {
+            const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (Speech) {
+                const rec = new Speech();
+                rec.lang = 'ru-RU';
+                rec.continuous = false;
+                
+                const micBtn = document.getElementById('mic');
+                
+                micBtn.onclick = () => {
+                    if(isRecording) { rec.stop(); return; }
+                    try { rec.start(); } catch(e) { console.warn("Mic error", e); }
+                };
+                
+                rec.onstart = () => { isRecording = true; micBtn.classList.add('active'); };
+                rec.onresult = (e) => { input.value += " " + e.results[0][0].transcript; };
+                rec.onend = () => { isRecording = false; micBtn.classList.remove('active'); input.focus(); };
+                rec.onerror = (e) => { 
+                    console.error("Speech Error:", e.error);
+                    isRecording = false; 
+                    micBtn.classList.remove('active'); 
+                };
+            }
+        } catch(e) { console.warn("Voice not supported"); }
+
+        // Работа с фото (ИСПРАВЛЕНО - Компрессия для API)
+        document.getElementById('file').onchange = (e) => {
+            const f = e.target.files[0];
+            if(!f) return;
+            const r = new FileReader();
+            r.onload = (ev) => {
+                compressImage(ev.target.result, 800, (compressedBase64) => {
+                    activeImg = compressedBase64;
+                    document.getElementById('pImg').src = activeImg;
+                    document.getElementById('preview').style.display = 'flex';
+                });
+            };
+            r.readAsDataURL(f);
+        };
+
+        // Функция сжатия фото (Спасает от 400 Bad Request)
+        function compressImage(base64Str, maxWidth, callback) {
+            const img = new Image();
+            img.src = base64Str;
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                let width = img.width;
+                let height = img.height;
+                if (width > maxWidth) {
+                    height = Math.round((height * maxWidth) / width);
+                    width = maxWidth;
+                }
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                callback(canvas.toDataURL('image/jpeg', 0.8)); // 80% качество, JPEG
+            };
+        }
+
+        function clearImg() {
+            activeImg = null;
+            document.getElementById('file').value = "";
+            document.getElementById('preview').style.display = 'none';
+        }
+
+        function addMsg(role, text, img = null) {
+            const d = document.createElement('div');
+            d.className = `msg msg-${role}`;
+            if(img) d.innerHTML += `<img src="${img}">`;
+            if(text) d.innerHTML += `<div>${text.replace(/\n/g, '<br>')}</div>`;
+            chat.appendChild(d);
+            chat.scrollTop = chat.scrollHeight;
+            return d;
+        }
+
+        function showTyping() {
+            const d = document.createElement('div');
+            d.className = `msg msg-ai typing`;
+            d.id = "typing-indicator";
+            d.innerHTML = `<div class="dot"></div><div class="dot"></div><div class="dot"></div>`;
+            chat.appendChild(d);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function removeTyping() {
+            const el = document.getElementById("typing-indicator");
+            if(el) el.remove();
+        }
+
+        async function send() {
+            const val = input.value.trim();
+            if(!val && !activeImg) return;
+
+            const currentData = activeImg;
+            const currentText = val;
+            
+            addMsg('user', currentText, currentData);
+            input.value = '';
+            clearImg();
+            showTyping();
+
+            try {
+                // Если есть фото - используем vision модель, иначе обычную
+                const modelName = currentData ? "llama-3.2-11b-vision-preview" : "llama-3.3-70b-versatile";
+                
+                const messages = [{
+                    role: "user",
+                    content: currentData ? [
+                        { type: "text", text: currentText || "Проанализируй это изображение детально." },
+                        { type: "image_url", image_url: { url: currentData } }
+                    ] : currentText
+                }];
+
+                const res = await fetch(GROQ_URL, {
+                    method: "POST",
+                    headers: { 
+                        "Authorization": `Bearer ${GROQ_KEY}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ model: modelName, messages: messages })
+                });
+
+                const data = await res.json();
+                removeTyping();
+                
+                if(data.choices && data.choices[0]) {
+                    addMsg('ai', data.choices[0].message.content);
+                } else if (data.error) {
+                    addMsg('ai', `❌ Ошибка API: ${data.error.message}`);
+                } else {
+                    addMsg('ai', "❌ Неизвестная ошибка API. Проверь лимиты.");
+                }
+            } catch(e) {
+                removeTyping();
+                addMsg('ai', "❌ Ошибка сети: " + e.message);
+            }
+        }
+
+        input.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
+
+        input.onkeydown = (e) => { 
+            if(e.key==='Enter' && !e.shiftKey) { 
+                e.preventDefault(); 
+                send(); 
+                input.style.height = 'auto';
+            } 
+        };
+    </script>
+</body>
+</html>
